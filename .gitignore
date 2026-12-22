@@ -1,0 +1,13 @@
+# Dependências e ambiente local
+node_modules/
+.env
+*.log
+
+# Configuração local do clasp (evita conflito entre máquinas/ambientes)
+.clasp.json
+
+# Sistema operacional e editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json

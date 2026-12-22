@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>NADI Gestão — HCFMUSP</title>
+  <style>
+    :root {
+      --bg-sidebar: #F9FAFB;
+      --bg-main: #FFFFFF;
+      --border: #E5E7EB;
+      --text: #111827;
+      --muted: #6B7280;
+      --primary: #2563EB;
+      --success: #10B981;
+      --warning: #F59E0B;
+      --danger: #EF4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { display: flex; min-height: 100vh; background: var(--bg-main); color: var(--text); }
+
+    /* Sidebar */
+    .sidebar {
+      width: 256px; background: var(--bg-sidebar); border-right: 1px solid var(--border);
+      padding: 20px 16px; display: flex; flex-direction: column; gap: 6px; position: fixed; top: 0; bottom: 0; left: 0;
+    }
+    .brand { font-size: 16px; font-weight: 700; margin-bottom: 18px; padding: 0 8px; }
+    .brand span { color: var(--primary); }
+    .nav-btn {
+      width: 100%; text-align: left; background: transparent; border: none; padding: 10px 12px;
+      border-radius: 8px; font-size: 14px; color: var(--text); cursor: pointer;
+    }
+    .nav-btn:hover, .nav-btn.active { background: #E5E7EB80; font-weight: 600; }
+
+    /* Main area */
+    .main { margin-left: 256px; flex: 1; display: flex; flex-direction: column; }
+    .topbar {
+      height: 64px; border-bottom: 1px solid var(--border); padding: 0 28px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .breadcrumb { font-size: 14px; color: var(--muted); }
+    .breadcrumb strong { color: var(--text); }
+    .search-box {
+      border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; width: 280px; font-size: 13px;
+    }
+    .user-chip { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+    .avatar {
+      width: 32px; height: 32px; border-radius: 50%; background: var(--primary);
+      color: #fff; display: grid; place-items: center; font-weight: 600;
+    }
+
+    .content { padding: 28px; }
+    .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+    .card { border: 1px solid var(--border); border-radius: 10px; padding: 18px; background: #fff; }
+    .card-label { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+    .card-value { font-size: 26px; font-weight: 700; }
+    .card-sub { font-size: 12px; margin-top: 6px; color: var(--success); }
+
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 12px; flex-wrap: wrap; }
+    .btn-primary {
+      background: var(--primary); color: #fff; border: none; padding: 9px 14px;
+      border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-sm {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      padding: 5px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; margin-right: 4px;
+    }
+    .btn-sm.ok { border-color: #A7F3D0; background: #ECFDF5; color: #065F46; }
+    .btn-sm.no { border-color: #FECACA; background: #FEF2F2; color: #991B1B; }
+
+    table { width: 100%; border-collapse: collapse; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 13px; }
+    th { background: var(--bg-sidebar); color: var(--muted); font-weight: 600; }
+    .badge { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; display: inline-block; }
+    .badge.ativo, .badge.aprovado, .badge.realizada { background: #D1FAE5; color: #065F46; }
+    .badge.pendente, .badge.agendada { background: #FEF3C7; color: #92400E; }
+    .badge.alta { background: #DBEAFE; color: #1E40AF; }
+    .badge.obito, .badge.rejeitado, .badge.cancelada { background: #E5E7EB; color: #374151; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.35); display: none;
+      align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; width: 100%; max-width: 540px; border-radius: 12px; padding: 24px;
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
+    }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+    .form-grid .full { grid-column: span 2; }
+    .form-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .form-group input, .form-group select {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px;
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+    .hidden { display: none !important; }
+    @media (max-width: 1024px) { .cards { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 640px) { .sidebar { display: none; } .main { margin-left: 0; } .cards { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">NADI <span>Gestão</span></div>
+    <button class="nav-btn active" onclick="navigate('dashboard', this)">Dashboard</button>
+    <button class="nav-btn" onclick="navigate('pacientes', this)">Pacientes</button>
+    <button class="nav-btn" onclick="navigate('encaminhamentos', this)">Encaminhamentos</button>
+    <button class="nav-btn" onclick="navigate('visitas', this)">Visitas</button>
+    <button id="nav-equipe" class="nav-btn hidden" onclick="navigate('equipe', this)">Equipe (Admin)</button>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="breadcrumb">NADI / <strong id="crumb">Dashboard</strong></div>
+      <input id="quickSearch" class="search-box" type="text" placeholder="Buscar paciente... (Ctrl+K)" oninput="renderCurrentTable()" />
+      <div class="user-chip">
+        <div class="avatar" id="userAvatar">?</div>
+        <div>
+          <div id="userName" style="font-weight:600;">Carregando...</div>
+          <div id="userRole" style="color:var(--muted); font-size:11px;">—</div>
+        </div>
+      </div>
+    </header>
+
+    <section class="content">
+      <div id="errorBox" class="card hidden" style="border-color:var(--danger); color:var(--danger); margin-bottom:16px;"></div>
+
+      <!-- Dashboard -->
+      <div id="view-dashboard">
+        <div class="cards">
+          <div class="card">
+            <div class="card-label">Pacientes ativos</div>
+            <div class="card-value" id="m-ativos">0</div>
+            <div class="card-sub">Em acompanhamento</div>
+          </div>
+          <div class="card">
+            <div class="card-label">Visitas no mês</div>
+            <div class="card-value" id="m-visitas">0</div>
+            <div class="card-sub">Realizadas</div>
+          </div>
+          <div class="card">
+            <div class="card-label">Encaminhamentos pendentes</div>
+            <div class="card-value" id="m-pendentes">0</div>
+            <div class="card-sub" style="color:var(--warning);">Aguardando triagem</div>
+          </div>
+          <div class="card">
+            <div class="card-label">Taxa de desospitalização</div>
+            <div class="card-value" id="m-taxa">0%</div>
+            <div class="card-sub" id="m-raio">Raio config.: — km</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pacientes -->
+      <div id="view-pacientes">
+        <div class="section-header">
+          <h3 style="font-size:16px;">Pacientes</h3>
+          <button id="btnNovoPaciente" class="btn-primary hidden" onclick="openModal('modalPaciente')">+ Novo Paciente</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Nome</th><th>Bairro</th><th>Distância</th><th>Diagnóstico</th><th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="pacientesTbody"></tbody>
+        </table>
+      </div>
+
+      <!-- Encaminhamentos -->
+      <div id="view-encaminhamentos" class="hidden">
+        <div class="section-header">
+          <h3 style="font-size:16px;">Encaminhamentos</h3>
+          <button id="btnNovoEnc" class="btn-primary hidden" onclick="openModal('modalEncaminhamento')">+ Novo Encaminhamento</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>ID Paciente</th><th>Solicitante</th><th>Especialidade</th><th>Status</th><th>Data</th><th>Ações</th></tr>
+          </thead>
+          <tbody id="encaminhamentosTbody"></tbody>
+        </table>
+      </div>
+
+      <!-- Visitas -->
+      <div id="view-visitas" class="hidden">
+        <div class="section-header">
+          <h3 style="font-size:16px;">Visitas Domiciliares</h3>
+          <button id="btnNovaVisita" class="btn-primary hidden" onclick="openModal('modalVisita')">+ Agendar Visita</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>ID Paciente</th><th>Profissional</th><th>Especialidade</th><th>Agendada</th><th>Status</th><th>Ações</th></tr>
+          </thead>
+          <tbody id="visitasTbody"></tbody>
+        </table>
+      </div>
+
+      <!-- Equipe -->
+      <div id="view-equipe" class="hidden">
+        <div class="section-header">
+          <h3 style="font-size:16px;">Gestão de Equipe e Papéis</h3>
+          <button class="btn-primary" onclick="openModal('modalUsuario')">+ Adicionar Usuário</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Nome</th><th>E-mail</th><th>Papel (Role)</th><th>Especialidade</th><th>Ativo</th></tr>
+          </thead>
+          <tbody id="equipeTbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Novo Paciente -->
+  <div id="modalPaciente" class="modal-backdrop">
+    <div class="modal">
+      <h3>Cadastrar Paciente</h3>
+      <form onsubmit="submitPaciente(event)">
+        <div class="form-grid">
+          <div class="form-group full"><label>Nome Completo</label><input id="p-nome" required /></div>
+          <div class="form-group"><label>CPF</label><input id="p-cpf" maxlength="14" placeholder="000.000.000-00" required /></div>
+          <div class="form-group"><label>CEP</label><input id="p-cep" maxlength="9" placeholder="00000-000" required /></div>
+          <div class="form-group"><label>Nome da Mãe</label><input id="p-mae" required /></div>
+          <div class="form-group"><label>Nome do Pai</label><input id="p-pai" placeholder="Opcional / Declarado" /></div>
+          <div class="form-group"><label>Distância do HC (km)</label><input id="p-dist" type="number" step="0.1" required /></div>
+          <div class="form-group"><label>Bairro</label><input id="p-bairro" /></div>
+          <div class="form-group"><label>Cuidador</label><input id="p-cuidador" /></div>
+          <div class="form-group full"><label>Diagnóstico Primário</label><input id="p-diag" /></div>
+          <div class="form-group"><label>Status</label>
+            <select id="p-status">
+              <option value="pendente">Pendente</option>
+              <option value="ativo">Ativo</option>
+              <option value="alta">Alta</option>
+              <option value="obito">Óbito</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="nav-btn" style="width:auto;" onclick="closeModal('modalPaciente')">Cancelar</button>
+          <button type="submit" class="btn-primary">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Novo Encaminhamento -->
+  <div id="modalEncaminhamento" class="modal-backdrop">
+    <div class="modal">
+      <h3>Novo Encaminhamento</h3>
+      <form onsubmit="submitEncaminhamento(event)">
+        <div class="form-grid">
+          <div class="form-group full"><label>ID do Paciente (UUID)</label><input id="e-paciente" required /></div>
+          <div class="form-group full"><label>Especialidade de Origem</label><input id="e-esp" placeholder="Ex.: Clínica Médica" /></div>
+          <div class="form-group full"><label>Motivo / Critérios Clínicos</label><input id="e-motivo" required /></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="nav-btn" style="width:auto;" onclick="closeModal('modalEncaminhamento')">Cancelar</button>
+          <button type="submit" class="btn-primary">Enviar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Nova Visita -->
+  <div id="modalVisita" class="modal-backdrop">
+    <div class="modal">
+      <h3>Agendar Visita Domiciliar</h3>
+      <form onsubmit="submitVisita(event)">
+        <div class="form-grid">
+          <div class="form-group full"><label>ID do Paciente (UUID)</label><input id="v-paciente" required /></div>
+          <div class="form-group"><label>Especialidade</label><input id="v-esp" placeholder="Ex.: Enfermagem" /></div>
+          <div class="form-group"><label>Data Agendada</label><input id="v-data" type="datetime-local" required /></div>
+          <div class="form-group full"><label>Observações</label><input id="v-obs" /></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="nav-btn" style="width:auto;" onclick="closeModal('modalVisita')">Cancelar</button>
+          <button type="submit" class="btn-primary">Agendar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Novo Usuário (Admin) -->
+  <div id="modalUsuario" class="modal-backdrop">
+    <div class="modal">
+      <h3>Cadastrar / Atualizar Usuário</h3>
+      <form onsubmit="submitUsuario(event)">
+        <div class="form-grid">
+          <div class="form-group full"><label>Nome</label><input id="u-nome" required /></div>
+          <div class="form-group full"><label>E-mail Google</label><input id="u-email" type="email" required /></div>
+          <div class="form-group"><label>Papel (Role)</label>
+            <select id="u-role">
+              <option value="residente">residente</option>
+              <option value="secretaria">secretaria</option>
+              <option value="profissional">profissional</option>
+              <option value="coordenador">coordenador</option>
+              <option value="admin">admin</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Especialidade</label><input id="u-esp" placeholder="Ex.: Fisioterapia" /></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="nav-btn" style="width:auto;" onclick="closeModal('modalUsuario')">Cancelar</button>
+          <button type="submit" class="btn-primary">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let currentUser = null;
+    let cachePacientes = [];
+
+    function callGas(fnName, ...args) {
+      return new Promise((resolve, reject) => {
+        google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fnName](...args);
+      });
+    }
+
+    function showError(err) {
+      const box = document.getElementById('errorBox');
+      box.textContent = err.message || String(err);
+      box.classList.remove('hidden');
+    }
+
+    function clearError() {
+      document.getElementById('errorBox').classList.add('hidden');
+    }
+
+    function hasPerm(p) {
+      return currentUser && Array.isArray(currentUser.permissions) && currentUser.permissions.includes(p);
+    }
+
+    async function init() {
+      clearError();
+      try {
+        currentUser = await callGas('apiGetSession');
+        document.getElementById('userName').textContent = currentUser.nome;
+        document.getElementById('userRole').textContent = currentUser.role.toUpperCase();
+        document.getElementById('userAvatar').textContent = currentUser.nome.charAt(0).toUpperCase();
+
+        if (hasPerm('admin:users')) document.getElementById('nav-equipe').classList.remove('hidden');
+        if (hasPerm('paciente:create')) document.getElementById('btnNovoPaciente').classList.remove('hidden');
+        if (hasPerm('encaminhamento:create')) document.getElementById('btnNovoEnc').classList.remove('hidden');
+        if (hasPerm('visita:create')) document.getElementById('btnNovaVisita').classList.remove('hidden');
+
+        await loadDashboardAndPacientes();
+      } catch (err) {
+        showError(err);
+      }
+    }
+
+    async function loadDashboardAndPacientes() {
+      const metrics = await callGas('apiGetDashboardMetrics');
+      document.getElementById('m-ativos').textContent = metrics.pacientesAtivos;
+      document.getElementById('m-visitas').textContent = metrics.visitasMes;
+      document.getElementById('m-pendentes').textContent = metrics.encaminhamentosPendentes;
+      document.getElementById('m-taxa').textContent = metrics.taxaDesospitalizacao + '%';
+      document.getElementById('m-raio').textContent = 'Raio config.: ' + metrics.raioConfiguradoKm + ' km';
+
+      cachePacientes = await callGas('apiListPacientes');
+      renderPacientes(cachePacientes);
+    }
+
+    function renderPacientes(list) {
+      const tbody = document.getElementById('pacientesTbody');
+      tbody.innerHTML = list.map((p) => `
+        <tr>
+          <td><strong>${p.nome || ''}</strong><br><span style="color:var(--muted);font-size:11px;">${p.id || ''}</span></td>
+          <td>${p.bairro || '—'}</td>
+          <td>${p.distancia_km || 0} km</td>
+          <td>${p.diagnostico_primario || '—'}</td>
+          <td><span class="badge ${p.status}">${p.status}</span></td>
+        </tr>
+      `).join('') || '<tr><td colspan="5">Nenhum paciente encontrado.</td></tr>';
+    }
+
+    function renderCurrentTable() {
+      const q = document.getElementById('quickSearch').value.toLowerCase();
+      renderPacientes(cachePacientes.filter((p) =>
+        String(p.nome).toLowerCase().includes(q) || String(p.bairro).toLowerCase().includes(q)
+      ));
+    }
+
+    async function navigate(view, btn) {
+      clearError();
+      document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      document.getElementById('crumb').textContent = view.charAt(0).toUpperCase() + view.slice(1);
+
+      ['dashboard', 'pacientes', 'encaminhamentos', 'visitas', 'equipe'].forEach((v) => {
+        const el = document.getElementById('view-' + v);
+        if (!el) return;
+        const show = v === view || (view === 'dashboard' && v === 'pacientes');
+        el.classList.toggle('hidden', !show);
+      });
+
+      try {
+        if (view === 'dashboard' || view === 'pacientes') {
+          await loadDashboardAndPacientes();
+        } else if (view === 'encaminhamentos') {
+          await loadEncaminhamentos();
+        } else if (view === 'visitas') {
+          await loadVisitas();
+        } else if (view === 'equipe') {
+          await loadEquipe();
+        }
+      } catch (err) {
+        showError(err);
+      }
+    }
+
+    async function loadEncaminhamentos() {
+      const data = await callGas('apiListEncaminhamentos');
+      const canApprove = hasPerm('encaminhamento:approve');
+      const canReject = hasPerm('encaminhamento:reject');
+
+      document.getElementById('encaminhamentosTbody').innerHTML = data.map((e) => `
+        <tr>
+          <td>${e.paciente_id}</td>
+          <td>${e.solicitante_email}</td>
+          <td>${e.especialidade_origem}</td>
+          <td><span class="badge ${e.status}">${e.status}</span></td>
+          <td>${e.data_solicitacao}</td>
+          <td>
+            ${e.status === 'pendente' && canApprove ? `<button class="btn-sm ok" onclick="decidirEnc('${e.id}','aprovado')">Aprovar</button>` : ''}
+            ${e.status === 'pendente' && canReject ? `<button class="btn-sm no" onclick="decidirEnc('${e.id}','rejeitado')">Rejeitar</button>` : ''}
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="6">Nenhum encaminhamento.</td></tr>';
+    }
+
+    async function loadVisitas() {
+      const data = await callGas('apiListVisitas');
+      const canUpdate = hasPerm('visita:update');
+
+      document.getElementById('visitasTbody').innerHTML = data.map((v) => `
+        <tr>
+          <td>${v.paciente_id}</td>
+          <td>${v.profissional_email}</td>
+          <td>${v.especialidade}</td>
+          <td>${v.data_agendada}</td>
+          <td><span class="badge ${v.status}">${v.status}</span></td>
+          <td>
+            ${v.status === 'agendada' && canUpdate ? `<button class="btn-sm ok" onclick="concluirVisita('${v.id}')">Concluir</button>` : ''}
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="6">Nenhuma visita cadastrada.</td></tr>';
+    }
+
+    async function loadEquipe() {
+      const data = await callGas('apiListUsers');
+      document.getElementById('equipeTbody').innerHTML = data.map((u) => `
+        <tr>
+          <td>${u.nome}</td><td>${u.email}</td><td>${u.role}</td><td>${u.especialidade}</td><td>${u.ativo}</td>
+        </tr>
+      `).join('');
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    async function submitPaciente(e) {
+      e.preventDefault();
+      clearError();
+      try {
+        await callGas('apiCreatePaciente', {
+          nome: document.getElementById('p-nome').value,
+          cpf: document.getElementById('p-cpf').value,
+          cep: document.getElementById('p-cep').value,
+          nome_mae: document.getElementById('p-mae').value,
+          nome_pai: document.getElementById('p-pai').value,
+          distancia_km: document.getElementById('p-dist').value,
+          bairro: document.getElementById('p-bairro').value,
+          cuidador_nome: document.getElementById('p-cuidador').value,
+          diagnostico_primario: document.getElementById('p-diag').value,
+          status: document.getElementById('p-status').value
+        });
+        closeModal('modalPaciente');
+        e.target.reset();
+        await loadDashboardAndPacientes();
+      } catch (err) {
+        showError(err);
+      }
+    }
+
+    async function submitEncaminhamento(e) {
+      e.preventDefault();
+      clearError();
+      try {
+        await callGas('apiCreateEncaminhamento', {
+          paciente_id: document.getElementById('e-paciente').value,
+          especialidade_origem: document.getElementById('e-esp').value,
+          motivo: document.getElementById('e-motivo').value
+        });
+        closeModal('modalEncaminhamento');
+        e.target.reset();
+        await loadEncaminhamentos();
+      } catch (err) {
+        showError(err);
+      }
+    }
+
+    async function decidirEnc(id, decisao) {
+      clearError();
+      try {
+        await callGas('apiDecidirEncaminhamento', id, decisao);
+        await loadEncaminhamentos();
+      } catch (err) {
+        showError(err);
+      }
+    }
+
+    async function submitVisita(e) {
+      e.preventDefault();
+      clearError();
+      try {
+        await callGas('apiCreateVisita', {
+          paciente_id: document.getElementById('v-paciente').value,
+          especialidade: document.getElementById('v-esp').value,
+          data_agendada: document.getElementById('v-data').value,
+          observacoes: document.getElementById('v-obs').value
+        });
+        closeModal('modalVisita');
+        e.target.reset();
+        await loadVisitas();
+      } catch (err) {
+        showError(err);
+      }
+    }
+
+    async function concluirVisita(id) {
+      const obs = prompt('Observações da visita realizada:') || '';
+      clearError();
+      try {
+        await callGas('apiRegistrarVisitaRealizada', id, obs, '');
+        await loadVisitas();
+      } catch (err) {
+        showError(err);
+      }
+    }
+
+    async function submitUsuario(e) {
+      e.preventDefault();
+      clearError();
+      try {
+        await callGas('apiSaveUser', {
+          nome: document.getElementById('u-nome').value,
+          email: document.getElementById('u-email').value,
+          role: document.getElementById('u-role').value,
+          especialidade: document.getElementById('u-esp').value,
+          ativo: true
+        });
+        closeModal('modalUsuario');
+        e.target.reset();
+        await loadEquipe();
+      } catch (err) {
+        showError(err);
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        document.getElementById('quickSearch').focus();
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>
